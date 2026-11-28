@@ -63,6 +63,12 @@ export function getSavedCharacterSpeciesDefault(
   const map = loadDefaultCharacterPresets();
   const entry = map[presetId];
   if (!entry?.doc || typeof entry.doc !== 'object') return null;
+  if (
+    (presetId === 'storyTweety' || presetId === 'storyOwl') &&
+    entry.doc.handStyle !== 'birdWing'
+  ) {
+    return null;
+  }
   try {
     return JSON.parse(JSON.stringify(entry.doc)) as CharacterMakerDoc;
   } catch {

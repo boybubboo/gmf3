@@ -1225,7 +1225,7 @@ function inferDefaultCharacterPreset(
   guide?: CharacterPromptGuide
 ): CharacterPresetId {
   if (guide?.archetype === 'humanoid') return 'standardHumanoid';
-  if (guide?.archetype === 'bird') return 'storyOwl';
+  if (guide?.archetype === 'bird') return 'storyTweety';
   if (guide?.archetype === 'bug') return 'pocketCritter';
   if (guide?.archetype === 'fantasy') return 'hornedMonster';
   if (guide?.archetype === 'animal') return 'storyBear';
@@ -1235,7 +1235,8 @@ function inferDefaultCharacterPreset(
     return 'standardHumanoid';
   }
   if (/\b(elf|ranger|fairy)\b/.test(text)) return 'forestElf';
-  if (/\b(owl|bird|eagle|falcon|hawk|duck|chicken)\b/.test(text)) return 'storyOwl';
+  if (/\b(owl)\b/.test(text)) return 'storyOwl';
+  if (/\b(bird|bluebird|songbird|canary|tweety|robin|sparrow|eagle|falcon|hawk|duck|chicken)\b/.test(text)) return 'storyTweety';
   if (/\b(bear|panda)\b/.test(text)) return 'storyBear';
   if (/\b(fox|wolf)\b/.test(text)) return 'storyFox';
   if (/\b(rabbit|bunny|hare)\b/.test(text)) return 'storyRabbit';
@@ -1263,7 +1264,7 @@ export function sanitizeCharacterMakerResult(
     }
   } else if (!baseDoc && characterGuide?.archetype === 'bird') {
     if (presetId !== 'storyOwl' && presetId !== 'storyTweety') {
-      presetId = 'storyOwl';
+      presetId = 'storyTweety';
     }
   }
 
@@ -1613,7 +1614,7 @@ export function sanitizeCharacterMakerResult(
     noseColor: headColor ?? base.noseColor,
     handStyle: oneOf<CharacterHandStyle>(
       raw.handStyle,
-      ['fingers5', 'fingers4', 'fingers3', 'fingers2', 'paw', 'claw', 'hoof', 'nub'],
+      ['fingers5', 'fingers4', 'fingers3', 'fingers2', 'birdWing', 'paw', 'claw', 'hoof', 'nub'],
       base.handStyle
     ),
     handScale: num(raw.handScale, base.handScale, 0.75, 1.45),
@@ -1648,6 +1649,15 @@ export function sanitizeCharacterMakerResult(
       typeof raw.earColor === 'string'
         ? hexColor(raw.earColor, base.earColor)
         : headColor ?? base.earColor,
+    innerEarEnabled:
+      typeof raw.innerEarEnabled === 'boolean'
+        ? raw.innerEarEnabled
+        : (base.innerEarEnabled ?? true),
+    innerEarDepth: num(raw.innerEarDepth, base.innerEarDepth ?? 0.42, 0, 1),
+    innerEarColor:
+      typeof raw.innerEarColor === 'string'
+        ? hexColor(raw.innerEarColor, base.innerEarColor ?? '#F9A8D4')
+        : (base.innerEarColor ?? '#F9A8D4'),
     tailStyle: oneOf<CharacterTailStyle>(
       raw.tailStyle,
       [
@@ -1751,15 +1761,26 @@ export function sanitizeCharacterMakerResult(
       );
     })(),
     surfaceCoat: {
+      ...(base.surfaceCoat ?? {}),
       mode: oneOf<CharacterSurfaceCoatMode>(
         raw.surfaceCoatMode,
-        ['none', 'furShort', 'furLong', 'furClumped', 'scalesFish', 'scalesDragon', 'scalesHex'],
+        [
+          'none',
+          'furFine',
+          'furShort',
+          'furLong',
+          'furThickBear',
+          'furClumped',
+          'scalesFish',
+          'scalesDragon',
+          'scalesHex',
+        ],
         base.surfaceCoat?.mode ?? 'none'
       ),
-      intensity: base.surfaceCoat?.intensity ?? 0.65,
-      density: base.surfaceCoat?.density ?? 0.75,
-      scaleSize: base.surfaceCoat?.scaleSize ?? 0.85,
-      clumpiness: base.surfaceCoat?.clumpiness ?? 0.4,
+      intensity: base.surfaceCoat?.intensity ?? 0.78,
+      density: base.surfaceCoat?.density ?? 1.15,
+      scaleSize: base.surfaceCoat?.scaleSize ?? 1.0,
+      clumpiness: base.surfaceCoat?.clumpiness ?? 0.45,
       tipColor: extremityTipColor,
     },
   };
@@ -2214,7 +2235,17 @@ export function sanitizeMonsterResult(
 
   const coatMode = oneOf<CharacterSurfaceCoatMode>(
     raw.surfaceCoatMode,
-    ['none', 'furShort', 'furLong', 'furClumped', 'scalesFish', 'scalesDragon', 'scalesHex'],
+    [
+      'none',
+      'furFine',
+      'furShort',
+      'furLong',
+      'furThickBear',
+      'furClumped',
+      'scalesFish',
+      'scalesDragon',
+      'scalesHex',
+    ],
     !isModify && isLandAnimal ? defaultCoatMode : (base.surfaceCoat?.mode ?? defaultCoatMode)
   );
 

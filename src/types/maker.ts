@@ -3187,6 +3187,7 @@ export type CharacterTeethStyle =
 
 export type CharacterHandStyle =
   | 'nub'
+  | 'birdWing'
   | 'fingers2'
   | 'fingers3'
   | 'fingers4'
@@ -3348,9 +3349,13 @@ export interface CharacterHairSculptConfig {
 
 export type CharacterSurfaceCoatMode =
   | 'none'
+  | 'furFine'
   | 'furShort'
   | 'furLong'
   | 'furClumped'
+  | 'furThickBear'
+  | 'feathersAvian'
+  | 'feathersPlush'
   | 'scalesFish'
   | 'scalesDragon'
   | 'scalesHex';
@@ -3359,14 +3364,62 @@ export interface CharacterSurfaceCoatConfig {
   mode: CharacterSurfaceCoatMode;
   /** Bump/texture contrast and 3D tuft relief intensity (0..1) */
   intensity: number;
-  /** Coat coverage / tuft or shingle density (0.25..1.6) */
+  /** Coat coverage / tuft or shingle density (0.25..2.0) */
   density: number;
-  /** Size multiplier for scales or fur tufts (0.5..2.0) */
+  /** Overall size multiplier for scales or fur tufts (0.4..2.2) */
   scaleSize: number;
   /** Fur clumping / lock grouping factor (0..1) */
   clumpiness: number;
   /** Tip or scale-edge highlight color */
   tipColor: string;
+  /** Explicit strand length multiplier (0.35..2.4, default 1.0) */
+  furLength?: number;
+  /** Explicit strand width / thickness multiplier (0.35..2.4, default 1.0) */
+  furThickness?: number;
+  /** Softness to Firmness flow control (0 = ultra-soft downward contour hug, 1 = firm fluffy outward stand) */
+  furSoftness?: number;
+  /** Custom root / undercoat color override (when useCustomBaseColor is true) */
+  baseColor?: string;
+  /** Whether to override the underlying body part color at the fur root */
+  useCustomBaseColor?: boolean;
+  /** Alias for useCustomBaseColor */
+  customBaseColorEnabled?: boolean;
+  /** Tip color blend strength from root to tip (0..1, default 0.65) */
+  tipBlend?: number;
+  /** Undercoat directional micro-strand texture contrast (0..1.5, default 1.0) */
+  textureContrast?: number;
+  /** Regional length multiplier for Head & Face (0..1.6, default 0.52) */
+  faceLengthScale?: number;
+  /** Regional thickness multiplier for Head & Face (0.2..1.5, default 0.68) */
+  faceThicknessScale?: number;
+  /** Regional length multiplier for Neck, Chest, Belly & Hips (0.2..2.0, default 1.05) */
+  torsoLengthScale?: number;
+  /** Regional length multiplier for Arms, Hands, Legs & Paws (0.2..2.0, default 0.92) */
+  limbLengthScale?: number;
+  /** Regional length multiplier for Tail (0.2..2.2, default 1.25) */
+  tailLengthScale?: number;
+  /** Dedicated Muzzle / Snout fur toggle (default true) */
+  muzzleFurEnabled?: boolean;
+  /** Dedicated Muzzle fur length multiplier (0.1..1.5, default 0.36) */
+  muzzleFurLength?: number;
+  /** Dedicated Muzzle fur thickness multiplier (0.2..1.6, default 0.58) */
+  muzzleFurThickness?: number;
+  /** Dedicated Muzzle fur density multiplier (0.2..1.8, default 1.1) */
+  muzzleFurDensity?: number;
+  /** Dedicated Muzzle fur tip/highlight color override */
+  muzzleFurColor?: string;
+  /** Whether to use muzzleFurColor on the muzzle tips instead of global tipColor */
+  useMuzzleFurColor?: boolean;
+  /** Dedicated Belly pad fur toggle (default true) */
+  bellyFurEnabled?: boolean;
+  /** Dedicated Belly pad fur length multiplier (0..2.0, default 1.0) */
+  bellyFurLength?: number;
+  /** Dedicated Ear fur length multiplier to keep ears neat (0..1.5, default 0.38) */
+  earFurLengthScale?: number;
+  /** Dedicated Ear fur thickness multiplier (0.2..1.5, default 0.6) */
+  earFurThicknessScale?: number;
+  /** Dedicated Inner ear fur toggle (default false - bare/smooth inner ear) */
+  innerEarFurEnabled?: boolean;
 }
 
 export type CharacterSpikesStyle =
@@ -3535,6 +3588,11 @@ export interface CharacterMakerDoc {
   earSize: number;
   earTilt: number;
   earColor: string;
+  innerEarEnabled?: boolean;
+  /** 0 = flush inner ear pad, 1 = deep smooth recessed cavity (default 0.42) */
+  innerEarDepth?: number;
+  /** Inner ear color (e.g. pinkish, peach, cream, #F9A8D4 or user custom) */
+  innerEarColor?: string;
 
   hornCount: 0 | 1 | 2 | 4;
   hornStyle: CharacterHornStyle;

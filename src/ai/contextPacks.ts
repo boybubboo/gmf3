@@ -656,7 +656,7 @@ ARCHETYPE PLAYBOOK:
   "beakStyle": "none" | "songbird" | "duck" | "owl" | "eagleHawk" | "storkCrane" | "pelican",
   "beakColor": "#RRGGBB",
   "noseStyle": "none" | "buttonSphere" | "oval" | "flatButton" | "longHuman" | "bulbous" | "triangleAnimal" | "wideSnoutNose",
-  "handStyle": "fingers5" | "fingers4" | "fingers3" | "paw" | "claw" | "hoof" | "nub",
+  "handStyle": "fingers5" | "fingers4" | "fingers3" | "birdWing" | "paw" | "claw" | "hoof" | "nub",
   "handScale": number (0.8..1.35),
   "footStyle": "biped" | "paw" | "claw" | "hoof",
   "footScale": number (0.85..1.35),

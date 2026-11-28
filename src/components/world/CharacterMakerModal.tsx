@@ -47,12 +47,14 @@ import {
   createDefaultHeadJaw,
   createDefaultSpikesConfig,
   createDefaultSurfaceCoat,
+  createFurArchetypePreset,
   createHairPresetConfig,
   createMuzzlePreset,
   getBeakPresetDefaults,
   MUZZLE_PRESET_OPTIONS,
   resolveCharacterExtras,
   type BuiltCharacterAsset,
+  type CharacterFurArchetypeId,
 } from '../../three/characterMakerBuilder';
 import {
   BEARD_STYLE_OPTIONS,
@@ -184,6 +186,7 @@ const HAND_OPTIONS: { id: CharacterHandStyle; label: string }[] = [
   { id: 'fingers4', label: '4 Fingers + Thumb' },
   { id: 'fingers3', label: '3 Fingers + Thumb' },
   { id: 'fingers2', label: '2 Fingers + Thumb' },
+  { id: 'birdWing', label: 'Feathered Bird Wing' },
   { id: 'paw', label: 'Rounded Paw' },
   { id: 'claw', label: 'Sharp Claws' },
   { id: 'hoof', label: 'Hoof' },
@@ -292,12 +295,27 @@ const HAIR_OPTIONS: {
 
 const SURFACE_COAT_OPTIONS: { id: CharacterSurfaceCoatMode; label: string; desc: string }[] = [
   { id: 'none', label: 'Smooth / None', desc: 'Clean base surface' },
-  { id: 'furShort', label: 'Short Fur', desc: 'Plush micro-tufts' },
-  { id: 'furLong', label: 'Long Shaggy Fur', desc: 'Layered flowing pelage' },
-  { id: 'furClumped', label: 'Clumped Fur', desc: 'Chunky stylized locks' },
+  { id: 'feathersAvian', label: 'Avian Feathers', desc: 'Sleek layered bird plumage & wing coverts' },
+  { id: 'feathersPlush', label: 'Downy Plumage', desc: 'Soft fluffy contour plumage' },
+  { id: 'furFine', label: 'Fine Velvet Fur', desc: 'Dense bunny & squirrel micro-coat' },
+  { id: 'furShort', label: 'Short Plush Fur', desc: 'Sleek contour-hugging pelage' },
+  { id: 'furLong', label: 'Long Flowing Fur', desc: 'Layered fox & wolf pelage' },
+  { id: 'furThickBear', label: 'Thick Bear Fur', desc: 'Broad shaggy guard hairs & volume' },
+  { id: 'furClumped', label: 'Clumped Locks', desc: 'Chunky stylized mammoth tufts' },
   { id: 'scalesFish', label: 'Fish Scales', desc: 'Overlapping rounded shingles' },
   { id: 'scalesDragon', label: 'Dragon Scales', desc: 'Pointed armored scutes' },
   { id: 'scalesHex', label: 'Hex Reptile', desc: 'Crisp hex plate pattern' },
+];
+
+const FUR_ARCHETYPE_OPTIONS: { id: CharacterFurArchetypeId; label: string; hint: string }[] = [
+  { id: 'avianBluebird', label: 'Songbird Feathers', hint: 'Sleek body & wing contour plumage' },
+  { id: 'plushDowny', label: 'Downy Chick / Owl', hint: 'Fluffy downy bird plumage' },
+  { id: 'velvetBunny', label: 'Velvet Bunny', hint: 'Ultra-fine dense plush coat' },
+  { id: 'fineSquirrel', label: 'Fine Squirrel', hint: 'Fine coat + extra-fluffy tail' },
+  { id: 'fluffyFox', label: 'Fluffy Fox / Wolf', hint: 'Flowing guard hairs & chest ruff' },
+  { id: 'shaggyBear', label: 'Thick Bear', hint: 'Broad thick clumped bear coat' },
+  { id: 'sleekCat', label: 'Sleek Cat', hint: 'Soft contour-hugging short coat' },
+  { id: 'woollyMammoth', label: 'Shaggy Beast', hint: 'Long heavy clumped locks' },
 ];
 
 const SPIKES_STYLE_OPTIONS: { id: CharacterSpikesStyle; label: string }[] = [
@@ -2727,7 +2745,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                     {renderSliderRow(
                       'Arm Bind Pose Angle',
                       doc.armSpreadDeg,
-                      8,
+                      -30,
                       68,
                       1,
                       (val) => updateDoc((d) => ({ ...d, armSpreadDeg: val })),
@@ -2952,6 +2970,41 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                         {renderColorRow('Ear Color', doc.earColor, (hex) =>
                           updateDoc((d) => ({ ...d, earColor: hex }))
                         )}
+                        <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                              Inner Ear Shape
+                            </span>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={doc.innerEarEnabled !== false}
+                                onChange={(e) =>
+                                  updateDoc((d) => ({ ...d, innerEarEnabled: e.target.checked }), true)
+                                }
+                                className="accent-[#7C5CFF]"
+                              />
+                              <span>Enabled</span>
+                            </label>
+                          </div>
+                          {doc.innerEarEnabled !== false && (
+                            <>
+                              {renderSliderRow(
+                                'Inner Ear Depth (Smooth Recess)',
+                                doc.innerEarDepth ?? 0.42,
+                                0.0,
+                                1.0,
+                                0.02,
+                                (val) => updateDoc((d) => ({ ...d, innerEarDepth: val }))
+                              )}
+                              {renderColorRow(
+                                'Inner Ear Color',
+                                doc.innerEarColor ?? '#F9A8D4',
+                                (hex) => updateDoc((d) => ({ ...d, innerEarColor: hex }))
+                              )}
+                            </>
+                          )}
+                        </div>
                       </>
                     )}
                   </div>
@@ -4567,72 +4620,427 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                       )}
                     </div>
 
-                    {/* 2. Fur & Scales Surface Coat */}
+                    {/* 2. Grass-Style Contour-Flowing 3D Fur & Scales Coat */}
                     <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-extrabold">
+                            3D Contour-Flowing Fur &amp; Scales
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
+                            Downward anatomical grass-blade fur tufts with body-part &amp; muzzle controls
+                          </div>
+                        </div>
+                        {sc.mode !== 'none' && (
+                          <button
+                            type="button"
+                            onClick={() => patchCoat({ mode: 'none' }, true)}
+                            className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white/80 dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.08] hover:border-[#7C5CFF]"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Quick Animal Fur Archetypes */}
                       <div>
-                        <div className="text-xs font-extrabold">Fur &amp; Scales Texture Coat</div>
-                        <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
-                          Layered surface displacement + bone-bound 3D tufts or scales
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8D95AA] mb-1.5">
+                          Animal Fur Archetypes (One-Click Presets)
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {FUR_ARCHETYPE_OPTIONS.map((arch) => (
+                            <button
+                              key={arch.id}
+                              type="button"
+                              title={arch.hint}
+                              onClick={() =>
+                                patchCoat(createFurArchetypePreset(arch.id, sc.tipColor), true)
+                              }
+                              className="py-1.5 px-2 rounded-xl text-[10px] font-extrabold bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.08] hover:border-[#7C5CFF] hover:text-[#7C5CFF] truncate"
+                            >
+                              {arch.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {SURFACE_COAT_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => patchCoat({ mode: opt.id }, true)}
-                            title={opt.desc}
-                            className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border text-left truncate ${
-                              sc.mode === opt.id
-                                ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
+
+                      {/* Coat Mode Grid */}
+                      <div>
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8D95AA] mb-1.5">
+                          Coat Type
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {SURFACE_COAT_OPTIONS.map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => patchCoat({ mode: opt.id }, true)}
+                              title={opt.desc}
+                              className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border text-left truncate ${
+                                sc.mode === opt.id
+                                  ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
+                                  : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
 
                       {sc.mode !== 'none' && (
-                        <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-                          {renderSliderRow(
-                            'Relief Intensity',
-                            sc.intensity,
-                            0.1,
-                            1.0,
-                            0.04,
-                            (val) => patchCoat({ intensity: val })
-                          )}
-                          {renderSliderRow(
-                            'Coverage Density',
-                            sc.density,
-                            0.25,
-                            1.6,
-                            0.05,
-                            (val) => patchCoat({ density: val }),
-                            '×'
-                          )}
-                          {renderSliderRow(
-                            'Tuft / Scale Size',
-                            sc.scaleSize,
-                            0.5,
-                            2.0,
-                            0.05,
-                            (val) => patchCoat({ scaleSize: val }),
-                            '×'
-                          )}
-                          {sc.mode.startsWith('fur') &&
-                            renderSliderRow(
-                              'Fur Clumpiness',
-                              sc.clumpiness,
-                              0,
-                              1.0,
-                              0.04,
-                              (val) => patchCoat({ clumpiness: val })
+                        <div className="space-y-3 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                          {/* Master Strand Geometry & Flow */}
+                          <div className="space-y-2">
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                              {sc.mode.startsWith('fur')
+                                ? 'Strand Geometry & Contour Flow'
+                                : 'Scale Geometry & Relief'}
+                            </div>
+                            {renderSliderRow(
+                              'Coverage Density (Full Body)',
+                              sc.density,
+                              0.35,
+                              2.0,
+                              0.05,
+                              (val) => patchCoat({ density: val }),
+                              '×'
                             )}
-                          {renderColorRow('Tip / Edge Highlight', sc.tipColor, (hex) =>
-                            patchCoat({ tipColor: hex })
+                            {sc.mode.startsWith('fur') || sc.mode.startsWith('feathers') ? (
+                              <>
+                                {renderSliderRow(
+                                  sc.mode.startsWith('feathers') ? 'Feather Length' : 'Fur Length (Short ↔ Shaggy)',
+                                  sc.furLength ?? 1.0,
+                                  0.35,
+                                  2.4,
+                                  0.04,
+                                  (val) => patchCoat({ furLength: val }),
+                                  '×'
+                                )}
+                                {renderSliderRow(
+                                  sc.mode.startsWith('feathers') ? 'Vane Width & Quill Thickness' : 'Strand Thickness (Fine ↔ Thick Bear)',
+                                  sc.furThickness ?? 1.0,
+                                  0.35,
+                                  2.4,
+                                  0.04,
+                                  (val) => patchCoat({ furThickness: val }),
+                                  '×'
+                                )}
+                                {renderSliderRow(
+                                  'Overall Tuft Scale',
+                                  sc.scaleSize,
+                                  0.45,
+                                  2.0,
+                                  0.05,
+                                  (val) => patchCoat({ scaleSize: val }),
+                                  '×'
+                                )}
+                                {renderSliderRow(
+                                  sc.mode.startsWith('feathers') ? 'Sleek Contour Hug ↔ Downy Fluff' : 'Flow: Soft Contour Hug ↔ Firm Fluffy',
+                                  sc.furSoftness ?? 0.36,
+                                  0,
+                                  1.0,
+                                  0.03,
+                                  (val) => patchCoat({ furSoftness: val })
+                                )}
+                                {renderSliderRow(
+                                  'Lock Clumpiness (Even ↔ Clumped)',
+                                  sc.clumpiness,
+                                  0,
+                                  1.0,
+                                  0.04,
+                                  (val) => patchCoat({ clumpiness: val })
+                                )}
+                                {renderSliderRow(
+                                  '3D Relief & Undercoat Texture',
+                                  sc.intensity,
+                                  0.1,
+                                  1.0,
+                                  0.04,
+                                  (val) => patchCoat({ intensity: val })
+                                )}
+                                {renderSliderRow(
+                                  'Micro-Strand Texture Contrast',
+                                  sc.textureContrast ?? 1.0,
+                                  0.25,
+                                  1.5,
+                                  0.05,
+                                  (val) => patchCoat({ textureContrast: val }),
+                                  '×'
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                {renderSliderRow(
+                                  'Relief Intensity',
+                                  sc.intensity,
+                                  0.1,
+                                  1.0,
+                                  0.04,
+                                  (val) => patchCoat({ intensity: val })
+                                )}
+                                {renderSliderRow(
+                                  'Scale Size',
+                                  sc.scaleSize,
+                                  0.5,
+                                  2.0,
+                                  0.05,
+                                  (val) => patchCoat({ scaleSize: val }),
+                                  '×'
+                                )}
+                              </>
+                            )}
+                          </div>
+
+                          {/* Body-Part Regional Fur / Feather Scaling */}
+                          {(sc.mode.startsWith('fur') || sc.mode.startsWith('feathers')) && (
+                            <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                {sc.mode.startsWith('feathers') ? 'Avian Plumage Proportions' : 'Body-Part Contour Proportions'}
+                              </div>
+                              <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
+                                {sc.mode.startsWith('feathers')
+                                  ? 'Feathers conform to the wings, throat, chest, belly & crown contours.'
+                                  : 'Fur flows downward along neck, torso, arms/hands & legs, and stays shorter/finer on the face.'}
+                              </div>
+                              {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Head & Crown Feathers' : 'Head & Face Fur Length',
+                                sc.faceLengthScale ?? 0.48,
+                                0.1,
+                                1.4,
+                                0.04,
+                                (val) => patchCoat({ faceLengthScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Head Feather Thickness' : 'Head & Face Strand Thickness',
+                                sc.faceThicknessScale ?? 0.65,
+                                0.25,
+                                1.4,
+                                0.04,
+                                (val) => patchCoat({ faceThicknessScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
+                                'Ear Fur Length',
+                                sc.earFurLengthScale ?? 0.38,
+                                0.0,
+                                1.5,
+                                0.03,
+                                (val) => patchCoat({ earFurLengthScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
+                                'Ear Strand Thickness',
+                                sc.earFurThicknessScale ?? 0.6,
+                                0.2,
+                                1.5,
+                                0.04,
+                                (val) => patchCoat({ earFurThicknessScale: val }),
+                                '×'
+                              )}
+                              <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer pt-0.5">
+                                <span className="text-slate-600 dark:text-[#AEB7CC]">Inner Ear Fur</span>
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(sc.innerEarFurEnabled)}
+                                    onChange={(e) =>
+                                      patchCoat({ innerEarFurEnabled: e.target.checked }, true)
+                                    }
+                                    className="accent-[#7C5CFF]"
+                                  />
+                                  <span className="text-[10px] text-slate-500">
+                                    {sc.innerEarFurEnabled ? 'Covered' : 'Bare / Clean'}
+                                  </span>
+                                </div>
+                              </label>
+                              {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Throat, Body & Belly Plumage' : 'Neck, Torso & Belly Fur Length',
+                                sc.torsoLengthScale ?? 1.05,
+                                0.3,
+                                1.9,
+                                0.05,
+                                (val) => patchCoat({ torsoLengthScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Wing & Arm Feathers' : 'Arms, Hands & Legs Fur Length',
+                                sc.limbLengthScale ?? 0.92,
+                                0.25,
+                                1.8,
+                                0.05,
+                                (val) => patchCoat({ limbLengthScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Tail Feathers' : 'Tail Fur Length',
+                                sc.tailLengthScale ?? 1.25,
+                                0.3,
+                                2.2,
+                                0.05,
+                                (val) => patchCoat({ tailLengthScale: val }),
+                                '×'
+                              )}
+                            </div>
                           )}
+
+                          {/* Belly Pad Fur Controls */}
+                          {sc.mode.startsWith('fur') && (
+                            <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                  Belly Pad Fur Controls
+                                </span>
+                                <label className="flex items-center gap-1.5 text-[10px] font-bold cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={sc.bellyFurEnabled !== false}
+                                    onChange={(e) =>
+                                      patchCoat({ bellyFurEnabled: e.target.checked }, true)
+                                    }
+                                    className="accent-[#7C5CFF]"
+                                  />
+                                  <span>Furry Belly Pad</span>
+                                </label>
+                              </div>
+                              {sc.bellyFurEnabled !== false ? (
+                                <div className="space-y-2 pl-2 border-l-2 border-[#7C5CFF]/40">
+                                  {renderSliderRow(
+                                    'Belly Fur Length',
+                                    sc.bellyFurLength ?? 1.0,
+                                    0.0,
+                                    1.8,
+                                    0.05,
+                                    (val) => patchCoat({ bellyFurLength: val }),
+                                    '×'
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-[10px] text-slate-500 italic pl-2">
+                                  Belly pad fur disabled — bare, clean belly skin shown.
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Dedicated Muzzle / Snout Fur Controls */}
+                          {sc.mode.startsWith('fur') && (
+                            <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                  Muzzle &amp; Snout Fur Controls
+                                </span>
+                                <label className="flex items-center gap-1.5 text-[10px] font-bold cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={sc.muzzleFurEnabled !== false}
+                                    onChange={(e) =>
+                                      patchCoat({ muzzleFurEnabled: e.target.checked }, true)
+                                    }
+                                    className="accent-[#7C5CFF]"
+                                  />
+                                  <span>Furry Muzzle</span>
+                                </label>
+                              </div>
+                              {renderColorRow(
+                                'Muzzle Skin Color',
+                                ext.muzzle.color || doc.snoutColor,
+                                (hex) => applyMuzzleUpdate((prev) => ({ ...prev, color: hex }))
+                              )}
+                              {sc.muzzleFurEnabled !== false ? (
+                                <div className="space-y-2 pl-2 border-l-2 border-[#7C5CFF]/40">
+                                  {renderSliderRow(
+                                    'Muzzle Fur Length',
+                                    sc.muzzleFurLength ?? 0.34,
+                                    0.1,
+                                    1.4,
+                                    0.03,
+                                    (val) => patchCoat({ muzzleFurLength: val }),
+                                    '×'
+                                  )}
+                                  {renderSliderRow(
+                                    'Muzzle Strand Thickness',
+                                    sc.muzzleFurThickness ?? 0.56,
+                                    0.2,
+                                    1.5,
+                                    0.04,
+                                    (val) => patchCoat({ muzzleFurThickness: val }),
+                                    '×'
+                                  )}
+                                  {renderSliderRow(
+                                    'Muzzle Coverage Density',
+                                    sc.muzzleFurDensity ?? 1.15,
+                                    0.3,
+                                    1.8,
+                                    0.05,
+                                    (val) => patchCoat({ muzzleFurDensity: val }),
+                                    '×'
+                                  )}
+                                  <label className="flex items-center gap-2 text-[11px] font-bold cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={Boolean(sc.useMuzzleFurColor)}
+                                      onChange={(e) =>
+                                        patchCoat({ useMuzzleFurColor: e.target.checked }, true)
+                                      }
+                                      className="accent-[#7C5CFF]"
+                                    />
+                                    <span>Custom Muzzle Tip Color</span>
+                                  </label>
+                                  {sc.useMuzzleFurColor &&
+                                    renderColorRow(
+                                      'Muzzle Fur Highlight',
+                                      sc.muzzleFurColor ?? '#FFF7ED',
+                                      (hex) => patchCoat({ muzzleFurColor: hex })
+                                    )}
+                                </div>
+                              ) : (
+                                <div className="text-[10px] text-slate-500 italic pl-2">
+                                  Muzzle fur disabled — bare, clean muzzle skin shown.
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Coat Colors & Root-to-Tip Shading */}
+                          <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                              {sc.mode.startsWith('feathers') ? 'Plumage Coloring & Sheen' : 'Coat Coloring & Sheen'}
+                            </div>
+                            {(sc.mode.startsWith('fur') || sc.mode.startsWith('feathers')) && (
+                              <>
+                                <label className="flex items-center gap-2 text-[11px] font-bold cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(sc.useCustomBaseColor)}
+                                    onChange={(e) =>
+                                      patchCoat({ useCustomBaseColor: e.target.checked }, true)
+                                    }
+                                    className="accent-[#7C5CFF]"
+                                  />
+                                  <span>Override Body Color at Fur Root</span>
+                                </label>
+                                {sc.useCustomBaseColor &&
+                                  renderColorRow(
+                                    'Custom Root / Undercoat',
+                                    sc.baseColor ?? doc.torso.color,
+                                    (hex) => patchCoat({ baseColor: hex })
+                                  )}
+                                {renderSliderRow(
+                                  'Tip Highlight Blend',
+                                  sc.tipBlend ?? 0.62,
+                                  0,
+                                  1.0,
+                                  0.04,
+                                  (val) => patchCoat({ tipBlend: val })
+                                )}
+                              </>
+                            )}
+                            {renderColorRow('Tip / Edge Highlight', sc.tipColor, (hex) =>
+                              patchCoat({ tipColor: hex })
+                            )}
+                          </div>
                         </div>
                       )}
                     </div>

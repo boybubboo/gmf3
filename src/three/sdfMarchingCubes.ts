@@ -326,11 +326,11 @@ function compilePrimitives(
       p.partIndex !== undefined
         ? p.partIndex
         : p.partKey
-          ? CHARACTER_PART_INDEX[p.partKey]
-          : -1;
+          ? CHARACTER_PART_INDEX[p.partKey] ?? 0
+          : 0;
     const seamZone = p.seamZone !== undefined ? p.seamZone : partIdx;
     let seamSlot = -1;
-    if (op === 'add' && seamZone >= 0) {
+    if (seamZone >= 0) {
       const existingSlot = seamSlotMap.get(seamZone);
       if (existingSlot !== undefined) {
         seamSlot = existingSlot;
@@ -563,6 +563,35 @@ export class SdfFieldEvaluator {
           boneAcc[bB] += sw * lerpFrac;
         } else {
           boneAcc[bA] += sw;
+        }
+      }
+    }
+
+    // Carved cavities (e.g. inner ear cup, nostril hollows, eye sockets) contribute color & seam zone
+    const subs = this.subPrims;
+    for (let i = 0; i < subs.length; i++) {
+      const s = subs[i];
+      if (s.seamSlot < 0 && s.r === 0 && s.g === 0 && s.b === 0) continue;
+      const dx = px < s.minX ? s.minX - px : px > s.maxX ? px - s.maxX : 0;
+      const dy = py < s.minY ? s.minY - py : py > s.maxY ? py - s.maxY : 0;
+      const dz = pz < s.minZ ? s.minZ - pz : pz > s.maxZ ? pz - s.maxZ : 0;
+      if (dx * dx + dy * dy + dz * dz > 0.65) continue;
+
+      const res = evalPrimitiveDist(s, px, py, pz);
+      const carvedDist = Math.abs(res.d);
+      if (carvedDist < minD + (s.blendScale * 0.04)) {
+        if (s.r !== 0 || s.g !== 0 || s.b !== 0) {
+          const delta = Math.max(0, carvedDist - minD);
+          const cw = Math.exp(-delta * sharpnessColor / Math.max(0.35, s.blendScale)) * 2.2;
+          if (cw > 1e-4) {
+            rAcc += s.r * cw;
+            gAcc += s.g * cw;
+            bAcc += s.b * cw;
+            cWeightSum += cw;
+          }
+        }
+        if (outPartWeights && s.seamSlot >= 0 && carvedDist < seamMinD[s.seamSlot]) {
+          seamMinD[s.seamSlot] = carvedDist;
         }
       }
     }

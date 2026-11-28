@@ -239,9 +239,13 @@ const NOSE_OPTIONS: { id: MonsterNoseStyle; label: string }[] = [
 
 const COAT_OPTIONS: { id: CharacterSurfaceCoatMode; label: string }[] = [
   { id: 'none', label: 'Smooth Clay' },
-  { id: 'furShort', label: 'Short Fur' },
+  { id: 'furFine', label: 'Fine Velvet Fur' },
+  { id: 'furShort', label: 'Short Sleek Fur' },
   { id: 'furLong', label: 'Long Shaggy Fur' },
-  { id: 'furClumped', label: 'Clumped Tufts' },
+  { id: 'furThickBear', label: 'Plush Bear Fur' },
+  { id: 'furClumped', label: 'Clumped Beast Tufts' },
+  { id: 'feathersAvian', label: 'Avian Feathers' },
+  { id: 'feathersPlush', label: 'Plush Downy Feathers' },
   { id: 'scalesFish', label: 'Fish Scales' },
   { id: 'scalesDragon', label: 'Dragon Scales' },
   { id: 'scalesHex', label: 'Hex Armor' },
@@ -1863,7 +1867,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
             )}
           </div>
         );
-      case 'coat':
+      case 'coat': {
+        const isFeathers = bp.surfaceCoat.mode.startsWith('feathers');
+        const isFur = bp.surfaceCoat.mode.startsWith('fur');
+        const is3DTufts = isFeathers || isFur;
         return (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-1.5">
@@ -1872,10 +1879,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => patchBp({ surfaceCoat: { ...bp.surfaceCoat, mode: opt.id } }, true)}
-                  className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border whitespace-nowrap ${
+                  className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border whitespace-nowrap transition-colors ${
                     bp.surfaceCoat.mode === opt.id
-                      ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
-                      : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
+                      ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white shadow-sm'
+                      : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7C5CFF]/40'
                   }`}
                 >
                   {opt.label}
@@ -1884,13 +1891,182 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
             </div>
             {bp.surfaceCoat.mode !== 'none' && (
               <>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-                  <SliderRow label="Relief Intensity" value={bp.surfaceCoat.intensity} min={0.05} max={1.0} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, intensity: v } })} />
-                  <SliderRow label="Density" value={bp.surfaceCoat.density} min={0.3} max={1.8} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, density: v } })} />
-                  <SliderRow label="Tuft / Scale Size" value={bp.surfaceCoat.scaleSize} min={0.5} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, scaleSize: v } })} />
-                  <SliderRow label="Fur Clumping" value={bp.surfaceCoat.clumpiness} min={0} max={1.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, clumpiness: v } })} />
+                <div className="pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {isFeathers ? 'Avian Plumage Controls' : isFur ? 'Physical 3D Fur Dynamics' : 'Scale Pattern Controls'}
                 </div>
-                <ColorField label="Coat Tip Accent" value={bp.surfaceCoat.tipColor} onChange={(c) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, tipColor: c } })} />
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  <SliderRow
+                    label={isFeathers ? 'Feather Length' : isFur ? 'Fur Length' : 'Relief Depth'}
+                    value={bp.surfaceCoat.furLength ?? 1.0}
+                    min={0.35}
+                    max={2.4}
+                    step={0.05}
+                    decimals={2}
+                    onDragStart={() => setIsSliderActive(true)}
+                    onDragEnd={() => setIsSliderActive(false)}
+                    onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, furLength: v } })}
+                  />
+                  <SliderRow
+                    label={isFeathers ? 'Vane & Quill Width' : isFur ? 'Strand Thickness' : 'Scale Thickness'}
+                    value={bp.surfaceCoat.furThickness ?? 1.0}
+                    min={0.35}
+                    max={2.4}
+                    step={0.05}
+                    decimals={2}
+                    onDragStart={() => setIsSliderActive(true)}
+                    onDragEnd={() => setIsSliderActive(false)}
+                    onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, furThickness: v } })}
+                  />
+                  <SliderRow
+                    label={isFeathers ? 'Contour Hug ↔ Downy' : isFur ? 'Contour Hug ↔ Fluff' : 'Bevel Softness'}
+                    value={bp.surfaceCoat.furSoftness ?? 0.36}
+                    min={0}
+                    max={1.0}
+                    step={0.05}
+                    decimals={2}
+                    onDragStart={() => setIsSliderActive(true)}
+                    onDragEnd={() => setIsSliderActive(false)}
+                    onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, furSoftness: v } })}
+                  />
+                  <SliderRow
+                    label="Tuft Density"
+                    value={bp.surfaceCoat.density ?? 1.0}
+                    min={0.25}
+                    max={2.0}
+                    step={0.05}
+                    decimals={2}
+                    onDragStart={() => setIsSliderActive(true)}
+                    onDragEnd={() => setIsSliderActive(false)}
+                    onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, density: v } })}
+                  />
+                  <SliderRow
+                    label={isFeathers ? 'Feather Cluster Scale' : isFur ? 'Tuft Scale' : 'Scale Size'}
+                    value={bp.surfaceCoat.scaleSize ?? 1.0}
+                    min={0.4}
+                    max={2.2}
+                    step={0.05}
+                    decimals={2}
+                    onDragStart={() => setIsSliderActive(true)}
+                    onDragEnd={() => setIsSliderActive(false)}
+                    onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, scaleSize: v } })}
+                  />
+                  <SliderRow
+                    label={isFeathers ? 'Feather Clustering' : isFur ? 'Fur Clumpiness' : 'Scale Overlap'}
+                    value={bp.surfaceCoat.clumpiness ?? 0.45}
+                    min={0}
+                    max={1.0}
+                    step={0.05}
+                    decimals={2}
+                    onDragStart={() => setIsSliderActive(true)}
+                    onDragEnd={() => setIsSliderActive(false)}
+                    onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, clumpiness: v } })}
+                  />
+                  <SliderRow
+                    label="Tip Highlight Blend"
+                    value={bp.surfaceCoat.tipBlend ?? 0.62}
+                    min={0}
+                    max={1.0}
+                    step={0.05}
+                    decimals={2}
+                    onDragStart={() => setIsSliderActive(true)}
+                    onDragEnd={() => setIsSliderActive(false)}
+                    onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, tipBlend: v } })}
+                  />
+                  <SliderRow
+                    label="Relief Intensity"
+                    value={bp.surfaceCoat.intensity ?? 1.0}
+                    min={0.05}
+                    max={1.0}
+                    step={0.02}
+                    decimals={2}
+                    onDragStart={() => setIsSliderActive(true)}
+                    onDragEnd={() => setIsSliderActive(false)}
+                    onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, intensity: v } })}
+                  />
+                </div>
+
+                {is3DTufts && (
+                  <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Regional Proportions
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                      <SliderRow
+                        label={isFeathers ? 'Head / Crest Feathers' : 'Head & Muzzle Fur'}
+                        value={bp.surfaceCoat.faceLengthScale ?? 0.52}
+                        min={0.1}
+                        max={1.6}
+                        step={0.05}
+                        decimals={2}
+                        onDragStart={() => setIsSliderActive(true)}
+                        onDragEnd={() => setIsSliderActive(false)}
+                        onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, faceLengthScale: v } })}
+                      />
+                      <SliderRow
+                        label={isFeathers ? 'Breast & Torso Plumage' : 'Chest & Torso Fur'}
+                        value={bp.surfaceCoat.torsoLengthScale ?? 1.1}
+                        min={0.2}
+                        max={2.0}
+                        step={0.05}
+                        decimals={2}
+                        onDragStart={() => setIsSliderActive(true)}
+                        onDragEnd={() => setIsSliderActive(false)}
+                        onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, torsoLengthScale: v } })}
+                      />
+                      <SliderRow
+                        label={isFeathers ? 'Leg Covert Feathers' : 'Legs & Paws Fur'}
+                        value={bp.surfaceCoat.limbLengthScale ?? 0.95}
+                        min={0.2}
+                        max={2.0}
+                        step={0.05}
+                        decimals={2}
+                        onDragStart={() => setIsSliderActive(true)}
+                        onDragEnd={() => setIsSliderActive(false)}
+                        onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, limbLengthScale: v } })}
+                      />
+                      <SliderRow
+                        label={isFeathers ? 'Tail Feathers' : 'Tail Fur Length'}
+                        value={bp.surfaceCoat.tailLengthScale ?? 1.25}
+                        min={0.2}
+                        max={2.2}
+                        step={0.05}
+                        decimals={2}
+                        onDragStart={() => setIsSliderActive(true)}
+                        onDragEnd={() => setIsSliderActive(false)}
+                        onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, tailLengthScale: v } })}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Coat Coloring
+                  </div>
+                  <ColorField
+                    label={isFeathers ? 'Feather Tip Highlight' : 'Coat Tip Accent'}
+                    value={bp.surfaceCoat.tipColor}
+                    onChange={(c) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, tipColor: c } })}
+                  />
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3 py-2 cursor-pointer">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      Custom Undercoat Base Color
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={bp.surfaceCoat.customBaseColorEnabled ?? false}
+                      onChange={(e) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, customBaseColorEnabled: e.target.checked } }, true)}
+                      className="w-4 h-4 accent-[#7C5CFF]"
+                    />
+                  </label>
+                  {bp.surfaceCoat.customBaseColorEnabled && (
+                    <ColorField
+                      label="Undercoat Base Color"
+                      value={bp.surfaceCoat.baseColor ?? '#6B5744'}
+                      onChange={(c) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, baseColor: c } })}
+                    />
+                  )}
+                </div>
               </>
             )}
             <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
@@ -1904,6 +2080,7 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
             </div>
           </div>
         );
+      }
       case 'combat': {
         const primMeta = MONSTER_ATTACK_BY_ID[bp.primaryAttack];
         const secMeta = MONSTER_ATTACK_BY_ID[bp.secondaryAttack];
